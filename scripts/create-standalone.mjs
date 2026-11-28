@@ -17,7 +17,7 @@ const html = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f5f4" />
-    <title>CRM для digital-агентства</title>
+    <title>CRM для digital-агентства в Казахстане</title>
     <style>${css}</style>
   </head>
   <body>
