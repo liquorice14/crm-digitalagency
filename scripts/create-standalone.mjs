@@ -1,9 +1,13 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const root = resolve(process.cwd())
-const css = readFileSync(resolve(root, 'dist/assets/index-CnUIhRSu.css'), 'utf8')
-const js = readFileSync(resolve(root, 'dist/assets/index-Bu316Uwj.js'), 'utf8')
+const assetDir = resolve(root, 'dist/assets')
+const cssFile = readdirSync(assetDir).find((file) => file.endsWith('.css'))
+const jsFile = readdirSync(assetDir).find((file) => file.endsWith('.js'))
+if (!cssFile || !jsFile) throw new Error('Build assets not found in dist/assets')
+const css = readFileSync(resolve(assetDir, cssFile), 'utf8')
+const js = readFileSync(resolve(assetDir, jsFile), 'utf8')
 const outputDir = resolve(root, 'outputs')
 mkdirSync(outputDir, { recursive: true })
 

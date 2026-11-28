@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { createRoot } from 'react-dom/client'
 import {
   Activity,
   ArrowDownRight,
@@ -290,3 +291,5 @@ function NewLeadModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (l
 }
 
 export default App
+
+createRoot(document.getElementById('root')!).render(<App />)
