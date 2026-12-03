@@ -46,7 +46,7 @@ type LeadStatus = 'New' | 'Qualified' | 'Proposal' | 'Negotiation' | 'Won'
 type LeadFilter = 'all' | 'open' | 'high'
 type TaskFilter = 'all' | 'open' | 'done'
 type ModalMode = 'lead' | 'client' | 'deal' | 'task'
-type PeriodFilter = 'today' | '7d' | '30d' | 'all'
+type PeriodFilter = 'today' | '7d' | '30d' | 'all' | 'custom'
 
 const pageLabel: Record<Page, string> = {
   Dashboard: 'Дашборд',
@@ -60,7 +60,7 @@ const pageLabel: Record<Page, string> = {
 
 const statusLabel = (status: LeadStatus) => ({ New: 'Новая', Qualified: 'Квалификация', Proposal: 'Предложение', Negotiation: 'Переговоры', Won: 'Успешно' })[status]
 const priorityLabel = (priority: Task['priority']) => ({ High: 'Высокий', Medium: 'Средний', Low: 'Низкий' })[priority]
-const periodLabel = (period: PeriodFilter) => ({ today: 'Сегодня', '7d': 'Последние 7 дней', '30d': 'Последние 30 дней', all: 'За весь период' })[period]
+const periodLabel = (period: PeriodFilter, selectedDate?: string) => period === 'custom' && selectedDate ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`)) : ({ today: 'Сегодня', '7d': 'Последние 7 дней', '30d': 'Последние 30 дней', all: 'За весь период', custom: 'Выбранный день' })[period]
 const formatDate = (value: string) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
 
 type Lead = {
@@ -215,6 +215,7 @@ function App() {
 
   const selectDate = (next: string) => {
     setSelectedDate(next)
+    setPeriodFilter('custom')
     setShowPeriodMenu(false)
     showToast(`Выбран день: ${formatDate(next)}`)
   }
@@ -279,7 +280,7 @@ function Sidebar({ page, onNavigate, onWorkspace, onProfile }: { page: Page; onN
 
 function Dashboard({ leads, tasks, openTasks, pipelineValue, onNavigate, onAdd, onToggleTask, onPeriod, showPeriodMenu, periodFilter, selectedDate, onSelectPeriod, onSelectDate }: { leads: Lead[]; tasks: Task[]; openTasks: number; pipelineValue: number; onNavigate: (page: Page) => void; onAdd: () => void; onToggleTask: (id: number) => void; onPeriod: () => void; showPeriodMenu: boolean; periodFilter: PeriodFilter; selectedDate: string; onSelectPeriod: (period: PeriodFilter) => void; onSelectDate: (date: string) => void }) {
   return <section className="dashboard-page">
-    <div className="page-heading"><div><div className="eyebrow"><span className="status-dot dot-lime" /> Воскресенье, 29 ноября 2026</div><h1>Доброе утро, Алия <span>✦</span></h1><p>Вот главное, что происходит с клиентами сегодня.</p></div><div className="heading-actions period-shell"><button className="button button-secondary" onClick={onPeriod}><CalendarDays size={16} /> {periodLabel(periodFilter)} <ChevronDown size={14} /></button>{showPeriodMenu && <div className="period-menu period-picker"><div className="period-tabs" role="tablist" aria-label="Период отчёта"><button className={periodFilter === 'today' ? 'active' : ''} onClick={() => onSelectPeriod('today')}>Сегодня</button><button className={periodFilter === '7d' ? 'active' : ''} onClick={() => onSelectPeriod('7d')}>Последние 7 дней</button><button className={periodFilter === '30d' ? 'active' : ''} onClick={() => onSelectPeriod('30d')}>Последние 30 дней</button><button className={periodFilter === 'all' ? 'active' : ''} onClick={() => onSelectPeriod('all')}>За весь период</button></div><div className="period-date"><label htmlFor="dashboard-date">Выбрать конкретный день</label><div className="date-input-wrap"><CalendarDays size={15} /><input id="dashboard-date" type="date" value={selectedDate} min="2026-11-01" max="2026-12-31" onChange={(event) => onSelectDate(event.target.value)} onInput={(event) => onSelectDate(event.currentTarget.value)} /></div><small>{formatDate(selectedDate)}</small></div></div>}<button className="button button-dark" onClick={onAdd}><Plus size={17} /> Новая заявка</button></div></div>
+    <div className="page-heading"><div><div className="eyebrow"><span className="status-dot dot-lime" /> Воскресенье, 29 ноября 2026</div><h1>Доброе утро, Алия <span>✦</span></h1><p>Вот главное, что происходит с клиентами сегодня.</p></div><div className="heading-actions period-shell"><button className="button button-secondary" onClick={onPeriod}><CalendarDays size={16} /> {periodLabel(periodFilter, selectedDate)} <ChevronDown size={14} /></button>{showPeriodMenu && <div className="period-menu period-picker"><div className="period-tabs" role="tablist" aria-label="Период отчёта"><button className={periodFilter === 'today' ? 'active' : ''} onClick={() => onSelectPeriod('today')}>Сегодня</button><button className={periodFilter === '7d' ? 'active' : ''} onClick={() => onSelectPeriod('7d')}>Последние 7 дней</button><button className={periodFilter === '30d' ? 'active' : ''} onClick={() => onSelectPeriod('30d')}>Последние 30 дней</button><button className={periodFilter === 'all' ? 'active' : ''} onClick={() => onSelectPeriod('all')}>За весь период</button></div><div className="period-date"><label htmlFor="dashboard-date">Выбрать конкретный день</label><div className="date-input-wrap"><CalendarDays size={15} /><input id="dashboard-date" type="date" value={selectedDate} min="2026-11-01" max="2026-12-31" onChange={(event) => onSelectDate(event.target.value)} onInput={(event) => onSelectDate(event.currentTarget.value)} /></div><small>{formatDate(selectedDate)}</small></div></div>}<button className="button button-dark" onClick={onAdd}><Plus size={17} /> Новая заявка</button></div></div>
     <div className="metric-grid">
       <MetricCard title="Сумма в воронке" value={money(pipelineValue)} delta="18,4%" trend="up" icon={<CircleDollarSign size={18} />} tone="lime" note="к прошлому месяцу" />
       <MetricCard title="Успешно в этом месяце" value={money(8450000)} delta="12,8%" trend="up" icon={<Target size={18} />} tone="blue" note="к прошлому месяцу" />
