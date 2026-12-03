@@ -46,6 +46,7 @@ type LeadStatus = 'New' | 'Qualified' | 'Proposal' | 'Negotiation' | 'Won'
 type LeadFilter = 'all' | 'open' | 'high'
 type TaskFilter = 'all' | 'open' | 'done'
 type ModalMode = 'lead' | 'client' | 'deal' | 'task'
+type PeriodFilter = 'today' | '7d' | '30d' | 'all'
 
 const pageLabel: Record<Page, string> = {
   Dashboard: 'Дашборд',
@@ -59,6 +60,8 @@ const pageLabel: Record<Page, string> = {
 
 const statusLabel = (status: LeadStatus) => ({ New: 'Новая', Qualified: 'Квалификация', Proposal: 'Предложение', Negotiation: 'Переговоры', Won: 'Успешно' })[status]
 const priorityLabel = (priority: Task['priority']) => ({ High: 'Высокий', Medium: 'Средний', Low: 'Низкий' })[priority]
+const periodLabel = (period: PeriodFilter) => ({ today: 'Сегодня', '7d': 'Последние 7 дней', '30d': 'Последние 30 дней', all: 'За весь период' })[period]
+const formatDate = (value: string) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
 
 type Lead = {
   id: number
@@ -124,6 +127,8 @@ function App() {
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false)
   const [showPeriodMenu, setShowPeriodMenu] = useState(false)
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>('7d')
+  const [selectedDate, setSelectedDate] = useState('2026-12-03')
   const [searchFocused, setSearchFocused] = useState(false)
   const [leadFilter, setLeadFilter] = useState<LeadFilter>('all')
   const [taskFilter, setTaskFilter] = useState<TaskFilter>('all')
@@ -202,6 +207,18 @@ function App() {
     setSearchFocused(false)
   }
 
+  const selectPeriod = (next: PeriodFilter) => {
+    setPeriodFilter(next)
+    setShowPeriodMenu(false)
+    showToast(`Период: ${periodLabel(next)}`)
+  }
+
+  const selectDate = (next: string) => {
+    setSelectedDate(next)
+    setShowPeriodMenu(false)
+    showToast(`Выбран день: ${formatDate(next)}`)
+  }
+
   return (
     <div className="app-shell">
       <Sidebar page={page} onNavigate={setPage} onWorkspace={() => setShowWorkspaceMenu((value) => !value)} onProfile={() => setShowProfileMenu((value) => !value)} />
@@ -222,7 +239,7 @@ function App() {
         {showMenu && <div className="mobile-nav"><Sidebar page={page} onNavigate={(next) => { setPage(next); setShowMenu(false) }} /></div>}
 
         <div className="page-content">
-          {page === 'Dashboard' && <Dashboard leads={leads} tasks={tasks} openTasks={openTasks} pipelineValue={pipelineValue} onNavigate={setPage} onAdd={() => setModalMode('lead')} onToggleTask={toggleTask} onPeriod={() => setShowPeriodMenu((value) => !value)} showPeriodMenu={showPeriodMenu} onToast={showToast} />}
+          {page === 'Dashboard' && <Dashboard leads={leads} tasks={tasks} openTasks={openTasks} pipelineValue={pipelineValue} onNavigate={setPage} onAdd={() => setModalMode('lead')} onToggleTask={toggleTask} onPeriod={() => setShowPeriodMenu((value) => !value)} showPeriodMenu={showPeriodMenu} periodFilter={periodFilter} selectedDate={selectedDate} onSelectPeriod={selectPeriod} onSelectDate={selectDate} />}
           {page === 'Leads' && <LeadsPage leads={filteredLeads} search={search} onSearch={setSearch} viewMode={viewMode} setViewMode={setViewMode} selectedLead={selectedLead} onSelect={setSelectedLeadId} onAdd={() => setModalMode('lead')} onStatus={updateStatus} onDelete={deleteLead} leadFilter={leadFilter} onFilter={() => setLeadFilter((value) => value === 'all' ? 'open' : value === 'open' ? 'high' : 'all')} onToast={showToast} />}
           {page === 'Clients' && <ClientsPage search={search} leads={filteredLeads} onAdd={() => setModalMode('client')} onToast={showToast} />}
           {page === 'Deals' && <DealsPage leads={leads} onStatus={updateStatus} onAdd={() => setModalMode('deal')} onToast={showToast} />}
@@ -260,9 +277,9 @@ function Sidebar({ page, onNavigate, onWorkspace, onProfile }: { page: Page; onN
   </aside>
 }
 
-function Dashboard({ leads, tasks, openTasks, pipelineValue, onNavigate, onAdd, onToggleTask, onPeriod, showPeriodMenu, onToast }: { leads: Lead[]; tasks: Task[]; openTasks: number; pipelineValue: number; onNavigate: (page: Page) => void; onAdd: () => void; onToggleTask: (id: number) => void; onPeriod: () => void; showPeriodMenu: boolean; onToast: (message: string) => void }) {
+function Dashboard({ leads, tasks, openTasks, pipelineValue, onNavigate, onAdd, onToggleTask, onPeriod, showPeriodMenu, periodFilter, selectedDate, onSelectPeriod, onSelectDate }: { leads: Lead[]; tasks: Task[]; openTasks: number; pipelineValue: number; onNavigate: (page: Page) => void; onAdd: () => void; onToggleTask: (id: number) => void; onPeriod: () => void; showPeriodMenu: boolean; periodFilter: PeriodFilter; selectedDate: string; onSelectPeriod: (period: PeriodFilter) => void; onSelectDate: (date: string) => void }) {
   return <section className="dashboard-page">
-    <div className="page-heading"><div><div className="eyebrow"><span className="status-dot dot-lime" /> Воскресенье, 29 ноября 2026</div><h1>Доброе утро, Алия <span>✦</span></h1><p>Вот главное, что происходит с клиентами сегодня.</p></div><div className="heading-actions period-shell"><button className="button button-secondary" onClick={onPeriod}><CalendarDays size={16} /> Эта неделя <ChevronDown size={14} /></button>{showPeriodMenu && <div className="period-menu"><button onClick={() => onToast('Показан период: эта неделя')}>Эта неделя</button><button onClick={() => onToast('Показан период: этот месяц')}>Этот месяц</button><button onClick={() => onToast('Показаны последние 30 дней')}>Последние 30 дней</button></div>}<button className="button button-dark" onClick={onAdd}><Plus size={17} /> Новая заявка</button></div></div>
+    <div className="page-heading"><div><div className="eyebrow"><span className="status-dot dot-lime" /> Воскресенье, 29 ноября 2026</div><h1>Доброе утро, Алия <span>✦</span></h1><p>Вот главное, что происходит с клиентами сегодня.</p></div><div className="heading-actions period-shell"><button className="button button-secondary" onClick={onPeriod}><CalendarDays size={16} /> {periodLabel(periodFilter)} <ChevronDown size={14} /></button>{showPeriodMenu && <div className="period-menu period-picker"><div className="period-tabs" role="tablist" aria-label="Период отчёта"><button className={periodFilter === 'today' ? 'active' : ''} onClick={() => onSelectPeriod('today')}>Сегодня</button><button className={periodFilter === '7d' ? 'active' : ''} onClick={() => onSelectPeriod('7d')}>Последние 7 дней</button><button className={periodFilter === '30d' ? 'active' : ''} onClick={() => onSelectPeriod('30d')}>Последние 30 дней</button><button className={periodFilter === 'all' ? 'active' : ''} onClick={() => onSelectPeriod('all')}>За весь период</button></div><div className="period-date"><label htmlFor="dashboard-date">Выбрать конкретный день</label><div className="date-input-wrap"><CalendarDays size={15} /><input id="dashboard-date" type="date" value={selectedDate} min="2026-11-01" max="2026-12-31" onChange={(event) => onSelectDate(event.target.value)} onInput={(event) => onSelectDate(event.currentTarget.value)} /></div><small>{formatDate(selectedDate)}</small></div></div>}<button className="button button-dark" onClick={onAdd}><Plus size={17} /> Новая заявка</button></div></div>
     <div className="metric-grid">
       <MetricCard title="Сумма в воронке" value={money(pipelineValue)} delta="18,4%" trend="up" icon={<CircleDollarSign size={18} />} tone="lime" note="к прошлому месяцу" />
       <MetricCard title="Успешно в этом месяце" value={money(8450000)} delta="12,8%" trend="up" icon={<Target size={18} />} tone="blue" note="к прошлому месяцу" />
