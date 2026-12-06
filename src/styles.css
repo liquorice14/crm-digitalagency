@@ -200,7 +200,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .client-table .table-row { min-width: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px; text-align: left; }
   .client-table .table-person { grid-column: 1; justify-content: flex-start; }
   .client-table .table-person > span:last-child { text-align: left; }
-  .client-table .contact-cell { grid-column: 1 / -1; align-items: flex-start; padding-left: 37px; text-align: left; }
+  .client-table .contact-cell { grid-column: 1 / -1; align-items: flex-start; padding-left: 0; text-align: left; }
   .client-table .muted-cell { grid-column: 1; justify-self: start; text-align: left; }
   .client-table .table-row > span:nth-child(4) { grid-column: 1; justify-self: start; }
   .client-table .table-row > span:nth-child(5) { grid-column: 2; grid-row: 3; justify-self: end; }
