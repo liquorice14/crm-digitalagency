@@ -317,7 +317,7 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar page={page} onNavigate={setPage} onWorkspace={() => setShowWorkspaceMenu((value) => !value)} onInsights={() => setShowAIInsights(true)} onProfile={() => setShowProfileMenu((value) => !value)} />
+      <Sidebar page={page} onNavigate={setPage} onWorkspace={() => setShowWorkspaceMenu((value) => !value)} onInsights={() => setShowAIInsights(true)} />
       <main className="main-shell">
         <header className="topbar">
           <div className="mobile-brand"><span className="brand-mark">✣</span> agency crm</div>
@@ -332,7 +332,7 @@ function App() {
           </div>
         </header>
 
-        {showMenu && <div className="mobile-nav"><Sidebar page={page} onNavigate={(next) => { setPage(next); setShowMenu(false) }} onInsights={() => { setShowAIInsights(true); setShowMenu(false) }} onProfile={() => setShowProfileMenu((value) => !value)} /></div>}
+        {showMenu && <div className="mobile-nav"><Sidebar page={page} onNavigate={(next) => { setPage(next); setShowMenu(false) }} onInsights={() => { setShowAIInsights(true); setShowMenu(false) }} /></div>}
 
         <div className="page-content">
           {page === 'Dashboard' && <Dashboard leads={leads} tasks={tasks} openTasks={openTasks} pipelineValue={pipelineValue} onNavigate={setPage} onAdd={() => setModalMode('lead')} onToggleTask={toggleTask} onPeriod={() => setShowPeriodMenu((value) => !value)} showPeriodMenu={showPeriodMenu} periodFilter={periodFilter} selectedDate={selectedDate} onSelectPeriod={selectPeriod} onSelectDate={selectDate} />}
@@ -357,7 +357,7 @@ function App() {
   )
 }
 
-function Sidebar({ page, onNavigate, onWorkspace, onInsights, onProfile }: { page: Page; onNavigate: (page: Page) => void; onWorkspace?: () => void; onInsights?: () => void; onProfile?: () => void }) {
+function Sidebar({ page, onNavigate, onWorkspace, onInsights }: { page: Page; onNavigate: (page: Page) => void; onWorkspace?: () => void; onInsights?: () => void }) {
   return <aside className="sidebar">
     <div className="brand"><span className="brand-mark">✣</span><span>agency crm</span><span className="brand-square">⌁</span></div>
     <button className="sidebar-workspace" onClick={onWorkspace}><span className="workspace-avatar">A</span><span><small>Рабочее пространство</small><strong>Qazaq Digital</strong></span><ChevronDown size={14} /></button>
@@ -370,7 +370,6 @@ function Sidebar({ page, onNavigate, onWorkspace, onInsights, onProfile }: { pag
     </nav>
     <div className="sidebar-spacer" />
     <button className="sidebar-note" onClick={onInsights}><Sparkles size={16} /><div><strong>AI-инсайты</strong><small>Готово 3 рекомендации</small></div><ChevronRight size={15} /></button>
-    <div className="sidebar-profile"><span className="avatar avatar-small avatar-mint">АК</span><span><strong>Алия Касымова</strong><small>aliya@qazaqdigital.kz</small></span><button className="sidebar-profile-menu" onClick={onProfile} aria-label="Открыть меню профиля"><MoreHorizontal size={16} /></button></div>
   </aside>
 }
 

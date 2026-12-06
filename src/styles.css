@@ -12,9 +12,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: #13211d; background: var(--lime); font-size: 21px; line-height: 1; }
 .brand-square { margin-left: auto; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; background: #e7ece9; color: #78857f; font-size: 14px; }
 .sidebar-workspace { width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px; margin-bottom: 20px; border: 0; border-radius: 13px; background: #edf2ef; color: var(--ink); text-align: left; }
-.sidebar-workspace > span:nth-child(2), .sidebar-profile > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.sidebar-workspace small, .sidebar-profile small { color: var(--muted); font-size: 11px; }
-.sidebar-workspace strong, .sidebar-profile strong { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-workspace > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.sidebar-workspace small { color: var(--muted); font-size: 11px; }
+.sidebar-workspace strong { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workspace-avatar { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; background: #1d2b26; color: white; font-size: 12px; font-weight: 700; }
 .nav-caption { display: block; padding: 0 11px 9px; color: #a1aca7; font-size: 10px; text-transform: uppercase; letter-spacing: .13em; font-weight: 700; }
 .nav-caption-spaced { margin-top: 27px; }
@@ -27,9 +27,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sidebar-note div { display: flex; flex: 1; flex-direction: column; gap: 2px; }
 .sidebar-note strong { font-size: 12px; color: var(--ink); }
 .sidebar-note small { font-size: 10px; color: var(--muted); line-height: 1.3; }
-.sidebar-profile { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px; border-top: 1px solid var(--line); background: transparent; text-align: left; }
-.sidebar-profile-menu { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 7px; color: #9ca8a2; background: transparent; }
-.sidebar-profile-menu:hover { color: var(--ink); background: #e7eeea; }
 .main-shell { flex: 1; min-width: 0; }
 .topbar { height: 76px; display: flex; align-items: center; gap: 26px; padding: 0 38px; background: rgba(250, 252, 251, .78); border-bottom: 1px solid #e3e9e5; }
 .crumbs { display: flex; align-items: center; gap: 8px; color: #2d3a35; font-size: 13px; font-weight: 600; }
