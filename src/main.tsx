@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity,
@@ -109,6 +109,69 @@ const initialTasks: Task[] = [
   { id: 2, title: 'Отправить обновлённое предложение', client: 'Данияр Ахметов', date: '30 ноября · 10:30', priority: 'High', category: 'Письмо', assignee: 'Мадина Омарова', comment: 'Добавить расчёт по рекламным каналам.', done: false },
   { id: 3, title: 'Проверить объём проекта', client: 'Айгерим Нурланова', date: '2 декабря · 13:00', priority: 'Medium', category: 'Встреча', assignee: 'Алия Касымова', comment: 'Подготовить вопросы по срокам и бюджету.', done: false },
   { id: 4, title: 'Обновить заметки в CRM', client: 'Ержан Төлеген', date: '4 декабря · 09:00', priority: 'Low', category: 'Другое', assignee: 'Ермек Сейдахмет', done: true },
+]
+
+type ReportWeek = {
+  id: string
+  label: string
+  range: string
+  revenue: number
+  wonDeals: number
+  opportunities: number
+  conversion: number
+  avgDeal: number
+  note: string
+}
+
+type ReportMonth = {
+  id: string
+  label: string
+  revenue: number
+  wonDeals: number
+  opportunities: number
+  conversion: number
+  avgDeal: number
+  weeks: ReportWeek[]
+}
+
+const reportPeriods: ReportMonth[] = [
+  { id: '2026-07', label: 'Июль 2026', revenue: 2800000, wonDeals: 2, opportunities: 8, conversion: 25, avgDeal: 1400000, weeks: [
+    { id: '2026-07-w1', label: '1 неделя', range: '1–7 июля', revenue: 550000, wonDeals: 0, opportunities: 2, conversion: 0, avgDeal: 0, note: 'Новые обращения и первичная квалификация.' },
+    { id: '2026-07-w2', label: '2 неделя', range: '8–14 июля', revenue: 680000, wonDeals: 1, opportunities: 2, conversion: 50, avgDeal: 680000, note: 'Закрыта первая сделка месяца.' },
+    { id: '2026-07-w3', label: '3 неделя', range: '15–21 июля', revenue: 720000, wonDeals: 0, opportunities: 2, conversion: 0, avgDeal: 0, note: 'Фокус на подготовке предложений.' },
+    { id: '2026-07-w4', label: '4 неделя', range: '22–31 июля', revenue: 850000, wonDeals: 1, opportunities: 2, conversion: 50, avgDeal: 850000, note: 'Две возможности перешли к финальному обсуждению.' },
+  ] },
+  { id: '2026-08', label: 'Август 2026', revenue: 3400000, wonDeals: 3, opportunities: 9, conversion: 33.3, avgDeal: 1133333, weeks: [
+    { id: '2026-08-w1', label: '1 неделя', range: '1–7 августа', revenue: 750000, wonDeals: 1, opportunities: 2, conversion: 50, avgDeal: 750000, note: 'Успешно завершён проект для малого бизнеса.' },
+    { id: '2026-08-w2', label: '2 неделя', range: '8–14 августа', revenue: 820000, wonDeals: 0, opportunities: 2, conversion: 0, avgDeal: 0, note: 'Воронка пополнена входящими заявками.' },
+    { id: '2026-08-w3', label: '3 неделя', range: '15–21 августа', revenue: 880000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 880000, note: 'Сделка перешла из предложения в успех.' },
+    { id: '2026-08-w4', label: '4 неделя', range: '22–31 августа', revenue: 950000, wonDeals: 1, opportunities: 2, conversion: 50, avgDeal: 950000, note: 'Лучший средний чек месяца.' },
+  ] },
+  { id: '2026-09', label: 'Сентябрь 2026', revenue: 3100000, wonDeals: 3, opportunities: 10, conversion: 30, avgDeal: 1033333, weeks: [
+    { id: '2026-09-w1', label: '1 неделя', range: '1–7 сентября', revenue: 620000, wonDeals: 0, opportunities: 2, conversion: 0, avgDeal: 0, note: 'Проведены первые встречи по новым лидам.' },
+    { id: '2026-09-w2', label: '2 неделя', range: '8–14 сентября', revenue: 730000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 730000, note: 'Закрыта сделка после повторного контакта.' },
+    { id: '2026-09-w3', label: '3 неделя', range: '15–21 сентября', revenue: 810000, wonDeals: 1, opportunities: 2, conversion: 50, avgDeal: 810000, note: 'Стабильная конверсия на этапе предложения.' },
+    { id: '2026-09-w4', label: '4 неделя', range: '22–30 сентября', revenue: 940000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 940000, note: 'Три сделки вышли на согласование бюджета.' },
+  ] },
+  { id: '2026-10', label: 'Октябрь 2026', revenue: 4000000, wonDeals: 4, opportunities: 11, conversion: 36.4, avgDeal: 1000000, weeks: [
+    { id: '2026-10-w1', label: '1 неделя', range: '1–7 октября', revenue: 900000, wonDeals: 1, opportunities: 2, conversion: 50, avgDeal: 900000, note: 'Рост выручки после обновления коммерческого предложения.' },
+    { id: '2026-10-w2', label: '2 неделя', range: '8–14 октября', revenue: 1000000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1000000, note: 'Закрыта крупная сделка с корпоративным клиентом.' },
+    { id: '2026-10-w3', label: '3 неделя', range: '15–21 октября', revenue: 1050000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1050000, note: 'Основной вклад дали рекомендации действующих клиентов.' },
+    { id: '2026-10-w4', label: '4 неделя', range: '22–31 октября', revenue: 1050000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1050000, note: 'Месяц завершён с равномерной динамикой.' },
+  ] },
+  { id: '2026-11', label: 'Ноябрь 2026', revenue: 4200000, wonDeals: 4, opportunities: 12, conversion: 33.3, avgDeal: 1050000, weeks: [
+    { id: '2026-11-w1', label: '1 неделя', range: '1–7 ноября', revenue: 950000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 950000, note: 'Три возможности прошли квалификацию.' },
+    { id: '2026-11-w2', label: '2 неделя', range: '8–14 ноября', revenue: 1050000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1050000, note: 'Ускорено согласование предложений.' },
+    { id: '2026-11-w3', label: '3 неделя', range: '15–21 ноября', revenue: 1120000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1120000, note: 'Самый высокий недельный результат осени.' },
+    { id: '2026-11-w4', label: '4 неделя', range: '22–30 ноября', revenue: 1080000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1080000, note: 'Четыре сделки закрыты до конца месяца.' },
+  ] },
+  { id: '2026-12', label: 'Декабрь 2026', revenue: 6300000, wonDeals: 5, opportunities: 13, conversion: 38.5, avgDeal: 1260000, weeks: [
+    { id: '2026-12-w1', label: '1 неделя', range: '1–6 декабря', revenue: 1200000, wonDeals: 1, opportunities: 2, conversion: 50, avgDeal: 1200000, note: 'Текущая неделя: одна сделка уже успешно закрыта.' },
+    { id: '2026-12-w2', label: '2 неделя', range: '7–13 декабря', revenue: 1350000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1350000, note: 'В фокусе подготовка предложений к концу года.' },
+    { id: '2026-12-w3', label: '3 неделя', range: '14–20 декабря', revenue: 1450000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1450000, note: 'Планируются финальные встречи с ключевыми клиентами.' },
+    { id: '2026-12-w4', label: '4 неделя', range: '21–27 декабря', revenue: 1550000, wonDeals: 1, opportunities: 3, conversion: 33.3, avgDeal: 1550000, note: 'Закрытие крупных годовых контрактов.' },
+    { id: '2026-12-w5', label: '5 неделя', range: '28–31 декабря', revenue: 750000, wonDeals: 1, opportunities: 2, conversion: 50, avgDeal: 750000, note: 'Финальные сделки и подготовка плана на 2027 год.' },
+  ] },
 ]
 
 const navItems: { label: Page; icon: typeof LayoutDashboard; section?: string }[] = [
@@ -357,8 +420,20 @@ function TasksPage({ tasks, onToggleTask, onAdd, taskFilter, onFilter }: { tasks
 }
 
 function ReportsPage({ leads, pipelineValue, onToast }: { leads: Lead[]; pipelineValue: number; onToast: (message: string) => void }) {
+  const [expandedMonth, setExpandedMonth] = useState('2026-12')
+  const [expandedWeek, setExpandedWeek] = useState<string | null>(null)
   const won = leads.filter((lead) => lead.status === 'Won').length
-  return <section className="content-page"><div className="page-heading compact"><div><div className="eyebrow"><TrendingUp size={14} /> Снимок эффективности</div><h1>Отчёты</h1><p>Понимайте динамику продаж и отношений с клиентами.</p></div><button className="button button-secondary" onClick={() => onToast('Отчёт обновлён за последние 30 дней')}><CalendarDays size={16} /> Последние 30 дней <ChevronDown size={14} /></button></div><div className="report-grid"><div className="panel report-card report-wide"><div className="panel-header"><div><h2>Динамика выручки</h2><span>Успешно закрытые сделки за последние 6 месяцев</span></div><span className="report-total">{money(23800000)} <small>всего</small></span></div><div className="bar-chart">{[42, 55, 48, 69, 62, 86].map((height, index) => <div className="bar-column" key={index}><div className={`bar ${index === 5 ? 'bar-current' : ''}`} style={{ height: `${height}%` }} /><small>{['Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'][index]}</small></div>)}</div></div><div className="panel report-card conversion-card"><div className="eyebrow">Конверсия</div><strong>32,8%</strong><span><ArrowUpRight size={14} /> 4,6% к прошлому месяцу</span><div className="progress-ring"><div className="progress-ring-inner">32<span>%</span></div></div></div><div className="panel report-card"><div className="panel-header"><div><h2>Воронка по этапам</h2><span>Текущие открытые возможности</span></div><button className="icon-button compact-icon" onClick={() => onToast('Воронка пересчитана по текущим заявкам')} aria-label="Обновить воронку"><MoreHorizontal size={17} /></button></div><div className="report-rows">{(['New', 'Qualified', 'Proposal', 'Negotiation', 'Won'] as LeadStatus[]).map((stage, index) => <div className="report-row" key={stage}><span className={`stage-dot stage-${stage}`} /> <span>{statusLabel(stage)}</span><div className="report-progress"><i style={{ width: `${[34, 57, 72, 46, 90][index]}%` }} /></div><strong>{money(leads.filter((lead) => lead.status === stage).reduce((sum, lead) => sum + lead.value, 0))}</strong></div>)}</div></div><div className="panel report-card"><div className="eyebrow">Конверсия в успех</div><strong>{won ? '24,6%' : '0%'}</strong><span>По {leads.length} отслеживаемым сделкам</span><div className="mini-spark"><span /><span /><span /><span /><span /><span /><span /></div></div></div></section>
+  const totalRevenue = reportPeriods.reduce((sum, period) => sum + period.revenue, 0)
+  const currentMonth = reportPeriods[reportPeriods.length - 1]
+
+  const toggleMonth = (monthId: string) => {
+    setExpandedMonth((current) => current === monthId ? '' : monthId)
+    setExpandedWeek(null)
+  }
+
+  const toggleWeek = (weekId: string) => setExpandedWeek((current) => current === weekId ? null : weekId)
+
+  return <section className="content-page"><div className="page-heading compact"><div><div className="eyebrow"><TrendingUp size={14} /> Снимок эффективности</div><h1>Отчёты</h1><p>Понимайте динамику продаж и отношений с клиентами.</p></div><button className="button button-secondary" onClick={() => onToast('Отчёт обновлён за последние 30 дней')}><CalendarDays size={16} /> Последние 30 дней <ChevronDown size={14} /></button></div><section className="panel report-card report-table-card"><div className="panel-header report-table-header"><div><h2>Выручка и конверсия в успех</h2><span>Откройте месяц, а затем любую неделю, чтобы увидеть детали.</span></div><div className="report-summary"><strong>{money(totalRevenue)}</strong><small>за 6 месяцев</small></div></div><div className="report-kpis"><div><span>Текущий месяц</span><strong>{money(currentMonth.revenue)}</strong><small>{currentMonth.conversion}% конверсия</small></div><div><span>Успешные сделки</span><strong>{currentMonth.wonDeals}</strong><small>из {currentMonth.opportunities} возможностей</small></div><div><span>Средний чек</span><strong>{money(currentMonth.avgDeal)}</strong><small>в декабре</small></div><div><span>По CRM сейчас</span><strong>{money(pipelineValue)}</strong><small>{won} закрыто успешно</small></div></div><div className="report-table-wrap"><table className="report-table"><thead><tr><th>Период</th><th>Выручка</th><th>Успешные сделки</th><th>Возможности</th><th>Конверсия</th><th>Средний чек</th><th aria-label="Открыть период" /></tr></thead><tbody>{reportPeriods.map((period) => <Fragment key={period.id}><tr className={`report-table-row report-month-row ${expandedMonth === period.id ? 'is-expanded' : ''}`}><td><button className="report-period-button" onClick={() => toggleMonth(period.id)}><ChevronDown size={15} className={expandedMonth === period.id ? 'is-open' : ''} /><span><strong>{period.label}</strong><small>Месяц · {period.weeks.length} недель</small></span></button></td><td className="report-money">{money(period.revenue)}</td><td>{period.wonDeals}</td><td>{period.opportunities}</td><td><span className="conversion-pill">{period.conversion}%</span></td><td>{money(period.avgDeal)}</td><td><button className="row-more" onClick={() => { toggleMonth(period.id); onToast(`Открыт отчёт за ${period.label}`) }} aria-label={`Открыть отчёт за ${period.label}`}><MoreHorizontal size={17} /></button></td></tr>{expandedMonth === period.id && period.weeks.map((week) => <Fragment key={week.id}><tr className={`report-table-row report-week-row ${expandedWeek === week.id ? 'is-expanded' : ''}`}><td><button className="report-period-button report-week-button" onClick={() => toggleWeek(week.id)}><ChevronDown size={14} className={expandedWeek === week.id ? 'is-open' : ''} /><span><strong>{week.label}</strong><small>{week.range}</small></span></button></td><td className="report-money">{money(week.revenue)}</td><td>{week.wonDeals}</td><td>{week.opportunities}</td><td><span className="conversion-pill">{week.conversion}%</span></td><td>{money(week.avgDeal)}</td><td><span className="week-open-label">{expandedWeek === week.id ? 'Скрыть' : 'Подробнее'}</span></td></tr>{expandedWeek === week.id && <tr className="report-detail-row" key={`${week.id}-detail`}><td colSpan={7}><div className="report-week-detail"><div><span className="eyebrow">Подробности недели</span><strong>{week.range}</strong><p>{week.note}</p></div><div className="week-detail-stats"><span><small>Выручка</small><strong>{money(week.revenue)}</strong></span><span><small>Конверсия</small><strong>{week.conversion}%</strong></span><span><small>Средний чек</small><strong>{money(week.avgDeal)}</strong></span></div></div></td></tr>}</Fragment>)}</Fragment>)}</tbody></table></div></section><div className="report-grid report-secondary-grid"><div className="panel report-card"><div className="panel-header"><div><h2>Воронка по этапам</h2><span>Текущие открытые возможности</span></div><button className="icon-button compact-icon" onClick={() => onToast('Воронка пересчитана по текущим заявкам')} aria-label="Обновить воронку"><MoreHorizontal size={17} /></button></div><div className="report-rows">{(['New', 'Qualified', 'Proposal', 'Negotiation', 'Won'] as LeadStatus[]).map((stage, index) => <div className="report-row" key={stage}><span className={`stage-dot stage-${stage}`} /> <span>{statusLabel(stage)}</span><div className="report-progress"><i style={{ width: `${[34, 57, 72, 46, 90][index]}%` }} /></div><strong>{money(leads.filter((lead) => lead.status === stage).reduce((sum, lead) => sum + lead.value, 0))}</strong></div>)}</div></div><div className="panel report-card conversion-card"><div className="eyebrow">Конверсия в успех сейчас</div><strong>{won ? '24,6%' : '0%'}</strong><span>По {leads.length} отслеживаемым сделкам</span><div className="mini-spark"><span /><span /><span /><span /><span /><span /><span /></div></div></div></section>
 }
 
 function SettingsPage({ onToast }: { onToast: (message: string) => void }) {
