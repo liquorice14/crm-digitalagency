@@ -93,6 +93,17 @@ type Task = {
   done: boolean
 }
 
+type Workspace = {
+  id: string
+  name: string
+  description: string
+  initials: string
+}
+
+const initialWorkspaces: Workspace[] = [
+  { id: 'qazaq-digital', name: 'Qazaq Digital', description: 'Текущее пространство', initials: 'A' },
+]
+
 const initialLeads: Lead[] = [
   { id: 1, name: 'Алия Сапарова', company: 'Qazaq Digital', role: 'Менеджер по закупкам', email: 'aliya@qazaqdigital.kz', phone: '+7 (701) 555-12-34', assignee: 'Алия Касымова', closeDate: '2026-12-02', comment: 'Уточнить цели проекта на первом звонке.', value: 5000000, status: 'Qualified', score: 90, lastTouch: 'Сегодня, 09:20', color: '#d6ef76', initials: 'АС', nextAction: 'Первый звонок клиенту', priority: 'High' },
   { id: 2, name: 'Данияр Ахметов', company: 'Nomad Growth', role: 'Директор по маркетингу', email: 'daniyar@nomadgrowth.kz', phone: '+7 (705) 222-48-11', assignee: 'Алия Касымова', closeDate: '2026-12-03', comment: 'Добавить расчёт по рекламным каналам.', value: 3200000, status: 'Proposal', score: 85, lastTouch: 'Вчера', color: '#a7e5d8', initials: 'ДА', nextAction: 'Отправить предложение', priority: 'High' },
@@ -205,6 +216,15 @@ const money = (value: number) => new Intl.NumberFormat('ru-KZ', { style: 'curren
 
 function App() {
   const [page, setPage] = useState<Page>('Dashboard')
+  const [workspaces, setWorkspaces] = useState<Workspace[]>(() => {
+    try {
+      const stored = window.localStorage.getItem('agency-crm-workspaces')
+      return stored ? JSON.parse(stored) as Workspace[] : initialWorkspaces
+    } catch {
+      return initialWorkspaces
+    }
+  })
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState(() => window.localStorage.getItem('agency-crm-active-workspace') || initialWorkspaces[0].id)
   const [leads, setLeads] = useState(initialLeads)
   const [tasks, setTasks] = useState(initialTasks)
   const [search, setSearch] = useState('')
@@ -216,6 +236,7 @@ function App() {
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [showAIInsights, setShowAIInsights] = useState(false)
   const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false)
+  const [showWorkspaceCreate, setShowWorkspaceCreate] = useState(false)
   const [showPeriodMenu, setShowPeriodMenu] = useState(false)
   const [periodFilter, setPeriodFilter] = useState<PeriodFilter>('7d')
   const [selectedDate, setSelectedDate] = useState('2026-12-03')
@@ -229,6 +250,8 @@ function App() {
   const [scheduledLead, setScheduledLead] = useState<Lead | null>(null)
   const [viewMode, setViewMode] = useState<'list' | 'board'>('list')
   const [leadProfileOpen, setLeadProfileOpen] = useState(false)
+
+  const activeWorkspace = workspaces.find((workspace) => workspace.id === activeWorkspaceId) ?? workspaces[0] ?? initialWorkspaces[0]
 
   const filteredLeads = useMemo(() => {
     const query = search.toLowerCase().trim()
@@ -264,6 +287,14 @@ function App() {
     window.addEventListener('keydown', onShortcut)
     return () => window.removeEventListener('keydown', onShortcut)
   }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem('agency-crm-workspaces', JSON.stringify(workspaces))
+  }, [workspaces])
+
+  useEffect(() => {
+    window.localStorage.setItem('agency-crm-active-workspace', activeWorkspace.id)
+  }, [activeWorkspace.id])
 
   const addLead = (lead: Lead, destination: Page = 'Leads') => {
     setLeads((current) => [lead, ...current])
@@ -334,9 +365,25 @@ function App() {
     showToast(`Выбран день: ${formatDate(next)}`)
   }
 
+  const selectWorkspace = (id: string) => {
+    const workspace = workspaces.find((item) => item.id === id)
+    if (!workspace) return
+    setActiveWorkspaceId(id)
+    setShowWorkspaceMenu(false)
+    showToast(`Открыто пространство «${workspace.name}»`)
+  }
+
+  const addWorkspace = (workspace: Workspace) => {
+    setWorkspaces((current) => [...current, workspace])
+    setActiveWorkspaceId(workspace.id)
+    setShowWorkspaceMenu(false)
+    setShowWorkspaceCreate(false)
+    showToast(`Пространство «${workspace.name}» создано`)
+  }
+
   return (
     <div className="app-shell">
-      <Sidebar page={page} onNavigate={setPage} onWorkspace={() => setShowWorkspaceMenu((value) => !value)} onInsights={() => setShowAIInsights(true)} />
+      <Sidebar page={page} workspace={activeWorkspace} onNavigate={setPage} onWorkspace={() => setShowWorkspaceMenu((value) => !value)} onInsights={() => setShowAIInsights(true)} />
       <main className="main-shell">
         <header className="topbar">
           <div className="mobile-brand"><span className="brand-mark">✣</span> agency crm</div>
@@ -351,7 +398,7 @@ function App() {
           </div>
         </header>
 
-        {showMenu && <div className="mobile-nav"><Sidebar page={page} onNavigate={(next) => { setPage(next); setShowMenu(false) }} onInsights={() => { setShowAIInsights(true); setShowMenu(false) }} /></div>}
+        {showMenu && <div className="mobile-nav"><Sidebar page={page} workspace={activeWorkspace} onNavigate={(next) => { setPage(next); setShowMenu(false) }} onInsights={() => { setShowAIInsights(true); setShowMenu(false) }} /></div>}
 
         <div className="page-content">
           {page === 'Dashboard' && <Dashboard leads={leads} tasks={tasks} openTasks={openTasks} pipelineValue={pipelineValue} onNavigate={setPage} onAdd={() => setModalMode('lead')} onToggleTask={toggleTask} onPeriod={() => setShowPeriodMenu((value) => !value)} showPeriodMenu={showPeriodMenu} periodFilter={periodFilter} selectedDate={selectedDate} onSelectPeriod={selectPeriod} onSelectDate={selectDate} />}
@@ -363,7 +410,8 @@ function App() {
           {page === 'Settings' && <SettingsPage onToast={showToast} onOpenInstruction={() => setShowInstruction(true)} />}
         </div>
       </main>
-      {showWorkspaceMenu && <WorkspaceMenu onClose={() => setShowWorkspaceMenu(false)} onToast={showToast} />}
+      {showWorkspaceMenu && <WorkspaceMenu workspaces={workspaces} activeWorkspaceId={activeWorkspace.id} onClose={() => setShowWorkspaceMenu(false)} onSelect={selectWorkspace} onAdd={() => { setShowWorkspaceMenu(false); setShowWorkspaceCreate(true) }} />}
+      {showWorkspaceCreate && <WorkspaceCreateModal onClose={() => setShowWorkspaceCreate(false)} onSubmit={addWorkspace} />}
       {modalMode === 'lead' && <NewLeadModal mode="lead" onClose={() => setModalMode(null)} onSubmit={(lead) => addLead(lead)} />}
       {modalMode === 'client' && <NewLeadModal mode="client" onClose={() => setModalMode(null)} onSubmit={(lead) => addLead(lead, 'Clients')} />}
       {modalMode === 'deal' && <NewLeadModal mode="deal" onClose={() => setModalMode(null)} onSubmit={(lead) => addLead(lead, 'Deals')} />}
@@ -379,10 +427,10 @@ function App() {
   )
 }
 
-function Sidebar({ page, onNavigate, onWorkspace, onInsights }: { page: Page; onNavigate: (page: Page) => void; onWorkspace?: () => void; onInsights?: () => void }) {
+function Sidebar({ page, workspace, onNavigate, onWorkspace, onInsights }: { page: Page; workspace: Workspace; onNavigate: (page: Page) => void; onWorkspace?: () => void; onInsights?: () => void }) {
   return <aside className="sidebar">
     <div className="brand"><span className="brand-mark">✣</span><span>agency crm</span><span className="brand-square">⌁</span></div>
-    <button className="sidebar-workspace" onClick={onWorkspace}><span className="workspace-avatar">A</span><span><small>Рабочее пространство</small><strong>Qazaq Digital</strong></span><ChevronDown size={14} /></button>
+    <button className="sidebar-workspace" onClick={onWorkspace}><span className="workspace-avatar">{workspace.initials}</span><span><small>Рабочее пространство</small><strong>{workspace.name}</strong></span><ChevronDown size={14} /></button>
     <nav className="side-nav">
       <span className="nav-caption">Основное</span>
       {navItems.map(({ label, icon: Icon, section }) => <div key={label}>
@@ -595,8 +643,22 @@ function AIInsightsModal({ onClose, onNavigate, onToast }: { onClose: () => void
   return <div className="modal-backdrop" onMouseDown={onClose}><div className="modal ai-insights-modal" onMouseDown={(event) => event.stopPropagation()}><div className="modal-head"><div><span className="eyebrow"><Sparkles size={14} /> AI-инсайты</span><h2>Три рекомендации для команды</h2><p>Подсказки по сделкам, которым сейчас нужен следующий шаг.</p></div><button className="icon-button" onClick={onClose} aria-label="Закрыть"><X size={18} /></button></div><div className="ai-insight-summary"><span className="insight-icon"><Sparkles size={17} /></span><span><strong>Готово 3 рекомендации</strong><small>Приоритет рассчитан по активности, этапу и вероятности успеха.</small></span></div><div className="ai-insight-list">{recommendations.map((recommendation) => <article className="ai-insight-item" key={recommendation.company}><div className="ai-insight-item-head"><span className="ai-insight-score">{recommendation.score}</span><div><strong>{recommendation.title}</strong><small>{recommendation.company}</small></div></div><p>{recommendation.detail}</p><button className="text-button" onClick={() => onNavigate(recommendation.page)}>{recommendation.action} <ArrowUpRight size={15} /></button></article>)}</div><div className="modal-footer"><button className="button button-secondary" onClick={() => onToast('Рекомендации обновлены')}>Обновить рекомендации</button><button className="button button-dark" onClick={onClose}>Понятно</button></div></div></div>
 }
 
-function WorkspaceMenu({ onClose, onToast }: { onClose: () => void; onToast: (message: string) => void }) {
-  return <div className="workspace-popover"><div className="floating-panel workspace-menu"><div className="floating-panel-head"><strong>Рабочие пространства</strong><button className="icon-button compact-icon" onClick={onClose} aria-label="Закрыть"><X size={15} /></button></div><button className="workspace-option active" onClick={() => { onToast('Выбрано пространство Qazaq Digital'); onClose() }}><span className="workspace-avatar">A</span><span><strong>Qazaq Digital</strong><small>Текущее пространство</small></span><Check size={15} /></button><button className="workspace-option" onClick={() => { onToast('Новое пространство можно добавить в настройках'); onClose() }}><span className="workspace-avatar workspace-new">+</span><span><strong>Добавить пространство</strong><small>Создать отдельную команду</small></span></button></div></div>
+function WorkspaceMenu({ workspaces, activeWorkspaceId, onClose, onSelect, onAdd }: { workspaces: Workspace[]; activeWorkspaceId: string; onClose: () => void; onSelect: (id: string) => void; onAdd: () => void }) {
+  return <div className="workspace-popover"><div className="floating-panel workspace-menu"><div className="floating-panel-head"><strong>Рабочие пространства</strong><button className="icon-button compact-icon" onClick={onClose} aria-label="Закрыть"><X size={15} /></button></div>{workspaces.map((workspace) => <button className={`workspace-option ${workspace.id === activeWorkspaceId ? 'active' : ''}`} key={workspace.id} onClick={() => onSelect(workspace.id)}><span className="workspace-avatar">{workspace.initials}</span><span><strong>{workspace.name}</strong><small>{workspace.id === activeWorkspaceId ? 'Текущее пространство' : workspace.description}</small></span>{workspace.id === activeWorkspaceId && <Check size={15} />}</button>)}<button className="workspace-option" onClick={onAdd}><span className="workspace-avatar workspace-new">+</span><span><strong>Добавить пространство</strong><small>Создать отдельную команду</small></span></button></div></div>
+}
+
+function WorkspaceCreateModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (workspace: Workspace) => void }) {
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const canSubmit = name.trim().length > 1
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!canSubmit) return
+    const cleanName = name.trim()
+    const initials = cleanName.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
+    onSubmit({ id: `workspace-${Date.now()}`, name: cleanName, description: description.trim() || 'Новое рабочее пространство', initials })
+  }
+  return <div className="modal-backdrop" onMouseDown={onClose}><div className="modal workspace-create-modal" onMouseDown={(event) => event.stopPropagation()}><div className="modal-head"><div><span className="eyebrow"><Plus size={14} /> Новое пространство</span><h2>Добавить пространство</h2><p>Создайте отдельную рабочую среду для другой команды или проекта.</p></div><button className="icon-button" onClick={onClose} aria-label="Закрыть"><X size={18} /></button></div><form onSubmit={submit}><div className="modal-form-grid"><label className="full">Название пространства<input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="например, Nomad Growth" required /></label><label className="full">Описание <span className="optional-label">необязательно</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="например, команда маркетинга и аналитики" rows={3} /></label></div><div className="modal-footer"><button type="button" className="button button-secondary" onClick={onClose}>Отмена</button><button type="submit" className="button button-dark" disabled={!canSubmit}>Создать пространство <Check size={16} /></button></div></form></div></div>
 }
 
 function HelpModal({ onClose }: { onClose: () => void }) {
