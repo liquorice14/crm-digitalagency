@@ -222,6 +222,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .leads-layout.leads-layout-expanded { grid-template-columns: minmax(0, 1fr); }
 .leads-layout.leads-layout-profile-open { grid-template-columns: minmax(0, 1.45fr) minmax(320px, .72fr); }
 .detail-head-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.filter-shell { position: relative; }
+.lead-filter-menu { position: absolute; z-index: 30; top: 44px; left: 0; width: 220px; padding: 6px; border: 1px solid #dfe8e1; border-radius: 12px; background: rgba(255,255,255,.98); box-shadow: 0 16px 40px rgba(37,57,45,.14); }
+.lead-filter-menu button { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; padding: 10px; border-radius: 8px; color: #596b61; background: transparent; font-size: 11px; text-align: left; }
+.lead-filter-menu button span { color: #9aa79f; font-size: 10px; }
+.lead-filter-menu button:hover, .lead-filter-menu button.active { color: #4d673c; background: #e8f5bd; font-weight: 700; }
+.lead-filter-menu button.active span { color: #6b8b4e; }
 @media (max-width: 850px) {
   .deal-table { overflow: hidden; }
   .deal-table .table-head { display: none; }
