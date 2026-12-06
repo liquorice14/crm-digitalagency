@@ -145,6 +145,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .week-detail-stats small { color: #8d9a88; font-size: 9px; }
 .week-detail-stats strong { color: #566c52; font: 700 12px 'Space Grotesk'; }
 .report-secondary-grid { margin-top: 17px; grid-template-columns: 1.45fr .75fr; }
+.report-range-menu { width: 210px; }
+.report-range-menu button.active { color: #4d673c; background: #e8f5bd; font-weight: 700; }
 @media (max-width: 850px) { .report-kpis { grid-template-columns: repeat(2, 1fr); }.report-table-card { padding: 17px; }.report-week-detail { align-items: start; flex-direction: column; }.week-detail-stats { width: 100%; justify-content: space-between; gap: 10px; } }
 @media (max-width: 520px) { .report-kpis { grid-template-columns: 1fr 1fr; gap: 7px; }.report-kpis > div { padding: 11px; }.report-kpis strong { font-size: 14px; }.report-summary strong { font-size: 17px; }.report-table-header { gap: 13px; flex-direction: column; }.report-summary { align-items: flex-start; }.report-secondary-grid { grid-template-columns: 1fr; } }
 .period-date { margin-top: 11px; padding-top: 11px; border-top: 1px solid #edf1ef; }
