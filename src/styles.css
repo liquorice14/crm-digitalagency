@@ -110,6 +110,19 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .contact-list dd a { color: inherit; text-decoration: none; }
 .contact-list dd a:hover { color: #4d7047; text-decoration: underline; }
 .process-complete { color: #6f8277; font-weight: 600; }
+.settings-stage-list { overflow: visible; }
+.settings-stage-shell { position: relative; }
+.settings-stage-menu { position: absolute; z-index: 25; top: 31px; right: 0; width: 185px; padding: 5px; border: 1px solid #dfe8e1; border-radius: 10px; background: #fff; box-shadow: 0 12px 30px rgba(37,57,45,.14); }
+.settings-stage-menu button { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 10px; border-radius: 7px; color: #596b61; background: transparent; font-size: 10px; text-align: left; }
+.settings-stage-menu button:hover { background: #f1f6ef; }
+.stage-name-input { flex: 1; min-width: 0; height: 28px; padding: 0 7px; border: 1px solid #cfe0c1; border-radius: 6px; color: #405247; outline: none; background: #fbfdfb; font: 700 11px inherit; }
+.stage-save-button { display: grid; place-items: center; width: 24px; height: 24px; margin-left: 3px; border-radius: 6px; color: #587640; background: #e2f2af; }
+.instruction-modal { width: min(720px, 100%); }
+.instruction-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: min(58vh, 500px); margin-top: 22px; overflow: auto; padding-right: 3px; }
+.instruction-list article { padding: 13px; border: 1px solid #e5ede7; border-radius: 11px; background: #f8fbf8; }
+.instruction-list strong { display: block; color: #405247; font-size: 12px; }
+.instruction-list p { margin: 6px 0 0; color: #7e8d83; font-size: 11px; line-height: 1.55; }
+@media (max-width: 620px) { .instruction-list { grid-template-columns: 1fr; } }
 .period-picker { width: 286px; }
 .period-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .period-tabs button { min-height: 36px; padding: 7px 8px; color: #728078; background: #f7faf8; border: 1px solid #edf2ef; border-radius: 8px; font-size: 11px; line-height: 1.25; text-align: left; }
