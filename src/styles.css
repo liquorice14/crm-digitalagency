@@ -208,3 +208,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .client-table .client-action-shell { grid-column: 2; grid-row: 1; justify-self: end; }
   .client-table .client-action-menu { right: 0; }
 }
+.deal-table .table-head, .deal-table .table-row { grid-template-columns: 1.45fr 1.15fr 1.05fr 1.05fr .95fr 34px; text-align: center; }
+.deal-table .table-person { justify-content: center; text-align: center; }
+.deal-table .table-person > span:last-child { text-align: center; }
+.deal-table .table-row > span:nth-child(2), .deal-table .table-row > span:nth-child(3) { display: flex; justify-content: center; }
+.deal-action-shell { position: relative; display: grid; place-items: center; }
+.deal-action-menu { position: absolute; z-index: 25; top: 31px; right: 0; width: 165px; padding: 5px; border: 1px solid #dfe8e1; border-radius: 10px; background: #fff; box-shadow: 0 12px 30px rgba(37,57,45,.14); }
+.deal-action-menu button { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 10px; border-radius: 7px; color: #596b61; background: transparent; font-size: 10px; text-align: left; }
+.deal-action-menu button:hover { background: #f1f6ef; }
+.deal-action-menu button.danger { color: #c56d64; }
+.deal-action-menu button.danger:hover { background: #fff0ed; }
+.deal-edit-modal { width: min(650px, 100%); }
+@media (max-width: 850px) {
+  .deal-table { overflow: hidden; }
+  .deal-table .table-head { display: none; }
+  .deal-table .table-row { min-width: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px; text-align: left; }
+  .deal-table .table-person { grid-column: 1; grid-row: 1; justify-content: flex-start; text-align: left; }
+  .deal-table .table-person > span:last-child { text-align: left; }
+  .deal-table .table-row > span:nth-child(2) { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+  .deal-table .table-row > span:nth-child(3) { grid-column: 2; grid-row: 2; justify-content: flex-end; }
+  .deal-table .table-row > span:nth-child(4) { grid-column: 1; grid-row: 3; justify-self: start; }
+  .deal-table .table-row > span:nth-child(5) { grid-column: 2; grid-row: 3; justify-self: end; }
+  .deal-table .deal-action-shell { grid-column: 2; grid-row: 1; justify-self: end; }
+}
