@@ -182,8 +182,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .ai-insight-item-head small { color: #97a49d; font-size: 10px; }
 .ai-insight-item p { margin: 9px 0 8px 44px; color: #7f8d85; font-size: 11px; line-height: 1.45; }
 .client-table .table-head, .client-table .table-row { grid-template-columns: 1.45fr 1.45fr 1fr 1fr .7fr .9fr 34px; text-align: center; }
-.client-table .table-person { justify-content: center; text-align: left; }
-.contact-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; text-align: left; }
+.client-table .table-person { justify-content: center; text-align: center; }
+.client-table .table-person > span:last-child { text-align: center; }
+.contact-cell { display: flex; align-items: center; flex-direction: column; gap: 4px; min-width: 0; text-align: center; }
 .contact-cell a { overflow: hidden; color: #718078; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .contact-cell a:first-child { color: #4f685b; font-weight: 700; }
 .client-action-shell { position: relative; display: grid; place-items: center; }
@@ -198,7 +199,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .client-table .table-head { display: none; }
   .client-table .table-row { min-width: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px; text-align: left; }
   .client-table .table-person { grid-column: 1; justify-content: flex-start; }
-  .client-table .contact-cell { grid-column: 1 / -1; padding-left: 37px; }
+  .client-table .table-person > span:last-child { text-align: left; }
+  .client-table .contact-cell { grid-column: 1 / -1; align-items: flex-start; padding-left: 37px; text-align: left; }
   .client-table .muted-cell { grid-column: 1; justify-self: start; text-align: left; }
   .client-table .table-row > span:nth-child(4) { grid-column: 1; justify-self: start; }
   .client-table .table-row > span:nth-child(5) { grid-column: 2; grid-row: 3; justify-self: end; }
