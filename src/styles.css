@@ -219,6 +219,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .deal-action-menu button.danger { color: #c56d64; }
 .deal-action-menu button.danger:hover { background: #fff0ed; }
 .deal-edit-modal { width: min(650px, 100%); }
+.leads-layout.leads-layout-expanded { grid-template-columns: minmax(0, 1fr); }
+.leads-layout.leads-layout-profile-open { grid-template-columns: minmax(0, 1.45fr) minmax(320px, .72fr); }
+.detail-head-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 @media (max-width: 850px) {
   .deal-table { overflow: hidden; }
   .deal-table .table-head { display: none; }
