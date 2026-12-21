@@ -84,6 +84,13 @@ let dealsCollection: Collection<Deal>
 let applicationsCollection: Collection<Application>
 let databaseConnection: Promise<void> | null = null
 
+function isIsoDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*')
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept')
@@ -353,6 +360,11 @@ app.post('/api/tasks', async (req: Request, res: Response) => {
     return
   }
 
+  if (typeof dueDate === 'string' && !isIsoDate(dueDate)) {
+    res.status(400).json({ error: 'Поле dueDate должно быть датой в формате ГГГГ-ММ-ДД' })
+    return
+  }
+
   if (comment !== undefined && typeof comment !== 'string') {
     res.status(400).json({ error: 'Поле comment должно быть строкой' })
     return
@@ -436,6 +448,11 @@ async function updateTask(req: Request, res: Response) {
       return
     }
     updates.clientId = normalizedClientId
+  }
+
+  if (dueDate !== undefined && (typeof dueDate !== 'string' || !isIsoDate(dueDate))) {
+    res.status(400).json({ error: 'Поле dueDate должно быть датой в формате ГГГГ-ММ-ДД' })
+    return
   }
 
   for (const [field, value] of Object.entries({ client, status, dueDate, date, priority, category, assignee, comment })) {

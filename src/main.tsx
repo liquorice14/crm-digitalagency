@@ -61,6 +61,11 @@ const statusLabel = (status: LeadStatus) => ({ New: 'Новая', Qualified: 'К
 const priorityLabel = (priority: Task['priority']) => ({ High: 'Высокий', Medium: 'Средний', Low: 'Низкий' })[priority]
 const periodLabel = (period: PeriodFilter, selectedDate?: string) => period === 'custom' && selectedDate ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`)) : ({ today: 'Сегодня', '7d': 'Последние 7 дней', '30d': 'Последние 30 дней', all: 'За весь период', custom: 'Выбранный день' })[period]
 const formatDate = (value: string) => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
+const formatTaskDate = (value?: string) => {
+  if (!value) return 'Без даты'
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value)
+  return value
+}
 
 type Lead = {
   id: number
@@ -87,6 +92,7 @@ type Task = {
   title: string
   client: string
   date: string
+  dueDate?: string
   priority: 'High' | 'Medium' | 'Low'
   category: 'Звонок' | 'Письмо' | 'Встреча' | 'Другое'
   assignee: string
@@ -203,7 +209,8 @@ const taskToUiTask = (task: TaskRecord, clients: Lead[]): Task => ({
   id: task.id,
   title: task.title,
   client: task.client || clients.find((client) => client.id === task.clientId)?.name || 'Клиент не указан',
-  date: task.date || task.dueDate || 'Без даты',
+  date: task.dueDate ? formatTaskDate(task.dueDate) : task.date || 'Без даты',
+  dueDate: task.dueDate,
   priority: task.priority === 'High' || task.priority === 'Low' ? task.priority : 'Medium',
   category: task.category === 'Звонок' || task.category === 'Письмо' || task.category === 'Встреча' ? task.category : 'Другое',
   assignee: task.assignee || teamMembers[0],
@@ -592,7 +599,7 @@ function App() {
   const addTask = async (task: Task) => {
     try {
       const matchingClient = clients.find((client) => client.name === task.client)
-      const created = await api.createTask({ title: task.title, clientId: matchingClient?.id, client: task.client, status: task.done ? 'Выполнена' : 'Новая', date: task.date, priority: task.priority, category: task.category, assignee: task.assignee, comment: task.comment, done: task.done })
+      const created = await api.createTask({ title: task.title, clientId: matchingClient?.id, client: task.client, status: task.done ? 'Выполнена' : 'Новая', dueDate: task.dueDate, priority: task.priority, category: task.category, assignee: task.assignee, comment: task.comment, done: task.done })
       setTasks((current) => [taskToUiTask(created, clients), ...current])
       setModalMode(null)
       setScheduledLead(null)
@@ -995,17 +1002,17 @@ function NewLeadModal({ mode, onClose, onSubmit }: { mode: Exclude<ModalMode, 't
 function NewTaskModal({ lead, onClose, onSubmit }: { lead?: Lead | null; onClose: () => void; onSubmit: (task: Task) => void }) {
   const [title, setTitle] = useState(lead?.nextAction || '')
   const [client, setClient] = useState(lead?.name || '')
-  const [date, setDate] = useState(lead ? `${formatDate(lead.closeDate)} · 10:00` : '5 декабря · 10:00')
+  const [dueDate, setDueDate] = useState(lead?.closeDate || '2026-12-05')
   const [priority, setPriority] = useState<Task['priority']>('Medium')
   const [category, setCategory] = useState<Task['category']>(lead ? 'Звонок' : 'Другое')
   const [assignee, setAssignee] = useState(lead?.assignee || 'Алия Касымова')
   const [comment, setComment] = useState(lead?.comment || '')
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    if (!title.trim() || !client.trim()) return
-    onSubmit({ id: Date.now(), title: title.trim(), client: client.trim(), date, priority, category, assignee, comment: comment.trim() || undefined, done: false })
+    if (!title.trim() || !client.trim() || !dueDate) return
+    onSubmit({ id: Date.now(), title: title.trim(), client: client.trim(), date: formatTaskDate(dueDate), dueDate, priority, category, assignee, comment: comment.trim() || undefined, done: false })
   }
-  return <div className="modal-backdrop" onMouseDown={onClose}><div className="modal task-modal" onMouseDown={(event) => event.stopPropagation()}><div className="modal-head"><div><span className="eyebrow"><ClipboardList size={14} /> Новая задача</span><h2>Добавить задачу</h2><p>Запланируйте следующий понятный шаг по клиенту.</p></div><button className="icon-button" onClick={onClose} aria-label="Закрыть"><X size={18} /></button></div><form onSubmit={submit}><div className="modal-form-grid"><label>Название задачи<input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder="например, Позвонить клиенту" required /></label><label>Клиент<input value={client} onChange={(event) => setClient(event.target.value)} placeholder="например, Алия Сапарова" required /></label><label>Дата и время<input value={date} onChange={(event) => setDate(event.target.value)} placeholder="5 декабря · 10:00" /></label><label>Приоритет<select value={priority} onChange={(event) => setPriority(event.target.value as Task['priority'])}><option value="High">Высокий</option><option value="Medium">Средний</option><option value="Low">Низкий</option></select></label><label>Ответственный<select value={assignee} onChange={(event) => setAssignee(event.target.value)}><option>Алия Касымова</option><option>Мадина Омарова</option><option>Ермек Сейдахмет</option><option>Данияр Ахметов</option></select></label><label>Тип задачи<select value={category} onChange={(event) => setCategory(event.target.value as Task['category'])}><option>Звонок</option><option>Письмо</option><option>Встреча</option><option>Другое</option></select></label><label className="full">Комментарий <span className="optional-label">необязательно</span><textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Добавьте детали, ссылку или ожидаемый результат" rows={3} /></label></div><div className="modal-footer"><button type="button" className="button button-secondary" onClick={onClose}>Отмена</button><button type="submit" className="button button-dark" disabled={!title.trim() || !client.trim()}>Добавить задачу <ChevronRight size={16} /></button></div></form></div></div>
+  return <div className="modal-backdrop" onMouseDown={onClose}><div className="modal task-modal" onMouseDown={(event) => event.stopPropagation()}><div className="modal-head"><div><span className="eyebrow"><ClipboardList size={14} /> Новая задача</span><h2>Добавить задачу</h2><p>Запланируйте следующий понятный шаг по клиенту.</p></div><button className="icon-button" onClick={onClose} aria-label="Закрыть"><X size={18} /></button></div><form onSubmit={submit}><div className="modal-form-grid"><label>Название задачи<input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder="например, Позвонить клиенту" required /></label><label>Клиент<input value={client} onChange={(event) => setClient(event.target.value)} placeholder="например, Алия Сапарова" required /></label><label>Дата выполнения<input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required /></label><label>Приоритет<select value={priority} onChange={(event) => setPriority(event.target.value as Task['priority'])}><option value="High">Высокий</option><option value="Medium">Средний</option><option value="Low">Низкий</option></select></label><label>Ответственный<select value={assignee} onChange={(event) => setAssignee(event.target.value)}><option>Алия Касымова</option><option>Мадина Омарова</option><option>Ермек Сейдахмет</option><option>Данияр Ахметов</option></select></label><label>Тип задачи<select value={category} onChange={(event) => setCategory(event.target.value as Task['category'])}><option>Звонок</option><option>Письмо</option><option>Встреча</option><option>Другое</option></select></label><label className="full">Комментарий <span className="optional-label">необязательно</span><textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Добавьте детали, ссылку или ожидаемый результат" rows={3} /></label></div><div className="modal-footer"><button type="button" className="button button-secondary" onClick={onClose}>Отмена</button><button type="submit" className="button button-dark" disabled={!title.trim() || !client.trim() || !dueDate}>Добавить задачу <ChevronRight size={16} /></button></div></form></div></div>
 }
 
 export default App
