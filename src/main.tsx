@@ -37,6 +37,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
+import { api, ApplicationRecord, ClientRecord, DealRecord, TaskRecord } from './api'
 import './styles.css'
 
 type Page = 'Dashboard' | 'Leads' | 'Clients' | 'Deals' | 'Tasks' | 'Reports' | 'Settings'
@@ -113,6 +114,102 @@ const initialLeads: Lead[] = [
 ]
 
 const teamMembers = ['Алия Касымова', 'Мадина Омарова', 'Ермек Сейдахмет', 'Данияр Ахметов']
+
+const statusMap: Record<string, LeadStatus> = {
+  New: 'New',
+  Qualified: 'Qualified',
+  Proposal: 'Proposal',
+  Negotiation: 'Negotiation',
+  Won: 'Won',
+  Новая: 'New',
+  Квалификация: 'Qualified',
+  Предложение: 'Proposal',
+  Переговоры: 'Negotiation',
+  Успешно: 'Won',
+}
+const statusFromApi = (value?: string): LeadStatus => statusMap[value || 'New'] || 'New'
+
+const makeInitials = (name: string) => name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase()
+
+const clientToLead = (client: ClientRecord): Lead => ({
+  id: client.id,
+  name: client.name,
+  company: client.company || 'Компания не указана',
+  role: client.role || 'Клиент',
+  email: client.email || 'hello@company.kz',
+  phone: client.phone,
+  assignee: client.assignee || teamMembers[0],
+  closeDate: client.closeDate || '2026-12-15',
+  comment: client.comment,
+  value: client.value || 0,
+  status: statusFromApi(client.status || 'Won'),
+  score: client.score ?? 80,
+  lastTouch: client.lastTouch || 'Нет контакта',
+  color: '#d6ef76',
+  initials: makeInitials(client.name),
+  nextAction: 'Продолжить сопровождение',
+  priority: 'Medium',
+})
+
+const applicationToLead = (application: ApplicationRecord, clients: Lead[] = []): Lead => {
+  const client = clients.find((item) => item.id === application.clientId)
+  const name = application.name || client?.name || `Заявка №${application.id}`
+  return {
+  id: application.id,
+  name,
+  company: application.company,
+  role: application.role || client?.role || 'Новый контакт',
+  email: application.email || client?.email || 'hello@company.kz',
+  phone: application.phone || client?.phone,
+  assignee: application.assignee || client?.assignee || teamMembers[0],
+  closeDate: application.closeDate || '2026-12-15',
+  comment: application.comment,
+  value: application.value ?? application.amount,
+  status: statusFromApi(application.stage || application.status),
+  score: application.score,
+  lastTouch: application.lastTouch || 'Нет контакта',
+  color: '#f3d9a4',
+  initials: makeInitials(name),
+  nextAction: application.nextAction || 'Квалифицировать заявку',
+  priority: application.priority === 'High' ? 'High' : application.score >= 85 ? 'High' : application.score < 70 ? 'Low' : 'Medium',
+  }
+}
+
+const dealToLead = (deal: DealRecord, clients: Lead[] = []): Lead => {
+  const client = clients.find((item) => item.id === deal.clientId)
+  const name = deal.name || client?.name || `Сделка №${deal.id}`
+  return {
+  id: deal.id,
+  name,
+  company: deal.company,
+  role: deal.role || client?.role || 'Контакт сделки',
+  email: deal.email || client?.email || 'hello@company.kz',
+  phone: deal.phone || client?.phone,
+  assignee: deal.owner || client?.assignee || teamMembers[0],
+  closeDate: deal.closeDate || '2026-12-15',
+  comment: deal.comment,
+  value: deal.amount,
+  status: statusFromApi(deal.stage),
+  score: deal.score ?? 80,
+  lastTouch: deal.lastTouch || 'Нет контакта',
+  color: '#a7e5d8',
+  initials: makeInitials(name),
+  nextAction: deal.nextAction || 'Подготовить следующий шаг',
+  priority: deal.priority === 'High' ? 'High' : 'Medium',
+  }
+}
+
+const taskToUiTask = (task: TaskRecord, clients: Lead[]): Task => ({
+  id: task.id,
+  title: task.title,
+  client: task.client || clients.find((client) => client.id === task.clientId)?.name || 'Клиент не указан',
+  date: task.date || task.dueDate || 'Без даты',
+  priority: task.priority === 'High' || task.priority === 'Low' ? task.priority : 'Medium',
+  category: task.category === 'Звонок' || task.category === 'Письмо' || task.category === 'Встреча' ? task.category : 'Другое',
+  assignee: task.assignee || teamMembers[0],
+  comment: task.comment,
+  done: Boolean(task.done || task.status === 'Выполнена'),
+})
 
 const initialTasks: Task[] = [
   { id: 1, title: 'Первый звонок клиенту', client: 'Алия Сапарова', date: 'Сегодня · 15:00', priority: 'High', category: 'Звонок', assignee: 'Алия Касымова', comment: 'Познакомиться и уточнить цели проекта.', done: false },
@@ -226,7 +323,10 @@ function App() {
   })
   const [activeWorkspaceId, setActiveWorkspaceId] = useState(() => window.localStorage.getItem('agency-crm-active-workspace') || initialWorkspaces[0].id)
   const [leads, setLeads] = useState(initialLeads)
+  const [clients, setClients] = useState(initialLeads)
+  const [deals, setDeals] = useState(initialLeads)
   const [tasks, setTasks] = useState(initialTasks)
+  const [dataLoading, setDataLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [modalMode, setModalMode] = useState<ModalMode | null>(null)
   const [showMenu, setShowMenu] = useState(false)
@@ -262,11 +362,16 @@ function App() {
     })
   }, [leads, search, leadFilter])
 
+  const filteredClients = useMemo(() => {
+    const query = search.toLowerCase().trim()
+    return clients.filter((client) => !query || `${client.name} ${client.company} ${client.role}`.toLowerCase().includes(query))
+  }, [clients, search])
+
   const searchResults = useMemo(() => {
     const query = search.toLowerCase().trim()
     if (!query) return []
-    return leads.filter((lead) => `${lead.name} ${lead.company} ${lead.role}`.toLowerCase().includes(query)).slice(0, 5)
-  }, [leads, search])
+    return [...leads, ...clients, ...deals].filter((lead, index, all) => `${lead.name} ${lead.company} ${lead.role}`.toLowerCase().includes(query) && all.findIndex((item) => item.id === lead.id && item.name === lead.name) === index).slice(0, 5)
+  }, [leads, clients, deals, search])
 
   const selectedLead = leads.find((lead) => lead.id === selectedLeadId) ?? leads[0]
   const openTasks = tasks.filter((task) => !task.done).length
@@ -289,6 +394,27 @@ function App() {
   }, [])
 
   useEffect(() => {
+    let mounted = true
+    Promise.all([api.getClients(), api.getTasks(), api.getDeals(), api.getApplications()])
+      .then(([clientRecords, taskRecords, dealRecords, applicationRecords]) => {
+        if (!mounted) return
+        const nextClients = clientRecords.map(clientToLead)
+        setClients(nextClients)
+        setDeals(dealRecords.map((deal) => dealToLead(deal, nextClients)))
+        setLeads(applicationRecords.map((application) => applicationToLead(application, nextClients)))
+        setTasks(taskRecords.map((task) => taskToUiTask(task, nextClients)))
+        if (applicationRecords[0]) setSelectedLeadId(applicationRecords[0].id)
+      })
+      .catch((error: unknown) => {
+        if (mounted) showToast(error instanceof Error ? error.message : 'Не удалось загрузить данные CRM')
+      })
+      .finally(() => {
+        if (mounted) setDataLoading(false)
+      })
+    return () => { mounted = false }
+  }, [])
+
+  useEffect(() => {
     window.localStorage.setItem('agency-crm-workspaces', JSON.stringify(workspaces))
   }, [workspaces])
 
@@ -296,53 +422,185 @@ function App() {
     window.localStorage.setItem('agency-crm-active-workspace', activeWorkspace.id)
   }, [activeWorkspace.id])
 
-  const addLead = (lead: Lead, destination: Page = 'Leads') => {
-    setLeads((current) => [lead, ...current])
-    setSelectedLeadId(lead.id)
-    setModalMode(null)
-    setPage(destination)
-    showToast(destination === 'Clients' ? 'Клиент добавлен' : destination === 'Deals' ? 'Сделка создана' : 'Заявка добавлена')
+  const ensureClientId = async (lead: Lead) => {
+    const existing = clients.find((client) => client.name === lead.name || (lead.email && client.email === lead.email))
+    if (existing) return existing.id
+    const created = await api.createClient({
+      name: lead.name,
+      company: lead.company,
+      role: lead.role,
+      email: lead.email,
+      phone: lead.phone,
+      assignee: lead.assignee,
+      comment: lead.comment,
+      value: lead.value,
+      score: lead.score,
+      status: statusLabel(lead.status),
+      closeDate: lead.closeDate,
+      lastTouch: lead.lastTouch,
+    })
+    setClients((current) => [clientToLead(created), ...current])
+    return created.id
   }
 
-  const updateStatus = (id: number, status: LeadStatus) => {
-    setLeads((current) => current.map((lead) => lead.id === id ? { ...lead, status } : lead))
-  }
-
-  const updateAssignee = (id: number, assignee: string) => {
-    setLeads((current) => current.map((lead) => lead.id === id ? { ...lead, assignee } : lead))
-    showToast(`Ответственный изменён: ${assignee}`)
-  }
-
-  const deleteLead = (id: number) => {
-    const lead = leads.find((item) => item.id === id)
-    if (!lead) return
-    if (window.confirm(`Удалить ${lead.name} из CRM?`)) {
-      setLeads((current) => current.filter((item) => item.id !== id))
-      setSelectedLeadId(leads.find((item) => item.id !== id)?.id ?? 0)
-      showToast(`Клиент ${lead.name} удалён`)
+  const createApplication = async (lead: Lead) => {
+    try {
+      const clientId = await ensureClientId(lead)
+      const created = await api.createApplication({
+        clientId,
+        company: lead.company,
+        stage: statusLabel(lead.status),
+        score: lead.score,
+        status: statusLabel(lead.status),
+        amount: lead.value,
+        value: lead.value,
+        name: lead.name,
+        role: lead.role,
+        email: lead.email,
+        phone: lead.phone,
+        assignee: lead.assignee,
+        closeDate: lead.closeDate,
+        priority: lead.priority,
+        nextAction: lead.nextAction,
+        lastTouch: lead.lastTouch,
+        comment: lead.comment,
+      })
+      const nextLead = applicationToLead(created, clients)
+      setLeads((current) => [nextLead, ...current])
+      setSelectedLeadId(nextLead.id)
+      setModalMode(null)
+      setPage('Leads')
+      showToast('Заявка добавлена в MongoDB')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось создать заявку')
     }
   }
 
-  const updateClient = (id: number, changes: Pick<Lead, 'name' | 'company' | 'role' | 'email' | 'phone'>) => {
-    setLeads((current) => current.map((lead) => lead.id === id ? { ...lead, ...changes, initials: changes.name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase() } : lead))
-    setEditingClientId(null)
-    showToast(`Данные клиента ${changes.name} обновлены`)
+  const createClient = async (lead: Lead) => {
+    try {
+      const created = await api.createClient({ name: lead.name, company: lead.company, role: lead.role, email: lead.email, phone: lead.phone, assignee: lead.assignee, comment: lead.comment, value: lead.value, status: statusLabel(lead.status), score: lead.score, closeDate: lead.closeDate, lastTouch: lead.lastTouch })
+      setClients((current) => [clientToLead(created), ...current])
+      setModalMode(null)
+      setPage('Clients')
+      showToast('Клиент добавлен в MongoDB')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось создать клиента')
+    }
   }
 
-  const updateDeal = (id: number, changes: Pick<Lead, 'assignee' | 'status' | 'closeDate' | 'value' | 'comment'>) => {
-    setLeads((current) => current.map((lead) => lead.id === id ? { ...lead, ...changes } : lead))
-    setEditingDealId(null)
-    showToast('Сделка обновлена')
+  const createDeal = async (lead: Lead) => {
+    try {
+      const clientId = await ensureClientId(lead)
+      const created = await api.createDeal({ clientId, company: lead.company, stage: statusLabel(lead.status), amount: lead.value, closeDate: lead.closeDate, owner: lead.assignee, comment: lead.comment, name: lead.name, role: lead.role, email: lead.email, phone: lead.phone, score: lead.score, priority: lead.priority, nextAction: lead.nextAction, lastTouch: lead.lastTouch })
+      setDeals((current) => [dealToLead(created, clients), ...current])
+      setModalMode(null)
+      setPage('Deals')
+      showToast('Сделка добавлена в MongoDB')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось создать сделку')
+    }
   }
 
-  const toggleTask = (id: number) => setTasks((current) => current.map((task) => task.id === id ? { ...task, done: !task.done } : task))
+  const updateApplicationStatus = async (id: number, status: LeadStatus) => {
+    try {
+      const updated = await api.updateApplication(id, { stage: statusLabel(status), status: statusLabel(status) })
+      setLeads((current) => current.map((lead) => lead.id === id ? applicationToLead(updated, clients) : lead))
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось изменить этап заявки')
+    }
+  }
 
-  const addTask = (task: Task) => {
-    setTasks((current) => [task, ...current])
-    setModalMode(null)
-    setScheduledLead(null)
-    setPage('Tasks')
-    showToast('Задача добавлена')
+  const updateDealStatus = async (id: number, status: LeadStatus) => {
+    try {
+      const updated = await api.updateDeal(id, { stage: statusLabel(status) })
+      setDeals((current) => current.map((deal) => deal.id === id ? dealToLead(updated, clients) : deal))
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось изменить этап сделки')
+    }
+  }
+
+  const updateAssignee = async (id: number, assignee: string) => {
+    try {
+      const updated = await api.updateDeal(id, { owner: assignee })
+      setDeals((current) => current.map((deal) => deal.id === id ? dealToLead(updated, clients) : deal))
+      showToast(`Ответственный изменён: ${assignee}`)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось изменить ответственного')
+    }
+  }
+
+  const deleteApplication = (id: number) => {
+    const lead = leads.find((item) => item.id === id)
+    if (!lead || !window.confirm(`Удалить заявку ${lead.name} из CRM?`)) return
+    api.deleteApplication(id).then(() => {
+      setLeads((current) => current.filter((item) => item.id !== id))
+      showToast(`Заявка ${lead.name} удалена`)
+    }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Не удалось удалить заявку'))
+  }
+
+  const deleteClient = (id: number) => {
+    const client = clients.find((item) => item.id === id)
+    if (!client || !window.confirm(`Удалить клиента ${client.name} из CRM?`)) return
+    api.deleteClient(id).then(() => {
+      setClients((current) => current.filter((item) => item.id !== id))
+      showToast(`Клиент ${client.name} удалён`)
+    }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Не удалось удалить клиента'))
+  }
+
+  const deleteDeal = (id: number) => {
+    const deal = deals.find((item) => item.id === id)
+    if (!deal || !window.confirm(`Удалить сделку ${deal.company} из CRM?`)) return
+    api.deleteDeal(id).then(() => {
+      setDeals((current) => current.filter((item) => item.id !== id))
+      showToast(`Сделка ${deal.company} удалена`)
+    }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Не удалось удалить сделку'))
+  }
+
+  const updateClient = async (id: number, changes: Pick<Lead, 'name' | 'company' | 'role' | 'email' | 'phone'>) => {
+    try {
+      const updated = await api.updateClient(id, changes)
+      setClients((current) => current.map((client) => client.id === id ? clientToLead(updated) : client))
+      setEditingClientId(null)
+      showToast(`Данные клиента ${changes.name} обновлены в MongoDB`)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось обновить клиента')
+    }
+  }
+
+  const updateDeal = async (id: number, changes: Pick<Lead, 'assignee' | 'status' | 'closeDate' | 'value' | 'comment'>) => {
+    try {
+      const updated = await api.updateDeal(id, { owner: changes.assignee, stage: statusLabel(changes.status), closeDate: changes.closeDate, amount: changes.value, comment: changes.comment })
+      setDeals((current) => current.map((deal) => deal.id === id ? dealToLead(updated, clients) : deal))
+      setEditingDealId(null)
+      showToast('Сделка обновлена в MongoDB')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось обновить сделку')
+    }
+  }
+
+  const toggleTask = async (id: number) => {
+    const task = tasks.find((item) => item.id === id)
+    if (!task) return
+    try {
+      const updated = await api.updateTask(id, { done: !task.done, status: !task.done ? 'Выполнена' : 'Новая' })
+      setTasks((current) => current.map((item) => item.id === id ? taskToUiTask(updated, clients) : item))
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось обновить задачу')
+    }
+  }
+
+  const addTask = async (task: Task) => {
+    try {
+      const matchingClient = clients.find((client) => client.name === task.client)
+      const created = await api.createTask({ title: task.title, clientId: matchingClient?.id, client: task.client, status: task.done ? 'Выполнена' : 'Новая', date: task.date, priority: task.priority, category: task.category, assignee: task.assignee, comment: task.comment, done: task.done })
+      setTasks((current) => [taskToUiTask(created, clients), ...current])
+      setModalMode(null)
+      setScheduledLead(null)
+      setPage('Tasks')
+      showToast('Задача добавлена в MongoDB')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Не удалось создать задачу')
+    }
   }
 
   const openLead = (id: number) => {
@@ -402,9 +660,9 @@ function App() {
 
         <div className="page-content">
           {page === 'Dashboard' && <Dashboard leads={leads} tasks={tasks} openTasks={openTasks} pipelineValue={pipelineValue} onNavigate={setPage} onAdd={() => setModalMode('lead')} onToggleTask={toggleTask} onPeriod={() => setShowPeriodMenu((value) => !value)} showPeriodMenu={showPeriodMenu} periodFilter={periodFilter} selectedDate={selectedDate} onSelectPeriod={selectPeriod} onSelectDate={selectDate} />}
-          {page === 'Leads' && <LeadsPage leads={filteredLeads} search={search} onSearch={setSearch} viewMode={viewMode} setViewMode={setViewMode} selectedLead={selectedLead} profileOpen={leadProfileOpen} onSelect={(id) => { setSelectedLeadId(id); setLeadProfileOpen(true) }} onCloseProfile={() => setLeadProfileOpen(false)} onAdd={() => setModalMode('lead')} onStatus={updateStatus} onDelete={deleteLead} onEditContact={(id) => setEditingClientId(id)} onEditDeal={(id) => setEditingDealId(id)} onSchedule={(lead) => { setScheduledLead(lead); setModalMode('task') }} leadFilter={leadFilter} onFilter={(next) => setLeadFilter(next)} onToast={showToast} />}
-          {page === 'Clients' && <ClientsPage search={search} leads={filteredLeads} onAdd={() => setModalMode('client')} onEdit={(id) => setEditingClientId(id)} onDelete={deleteLead} onToast={showToast} />}
-          {page === 'Deals' && <DealsPage leads={leads} onStatus={updateStatus} onAssignee={updateAssignee} onAdd={() => setModalMode('deal')} onEdit={(id) => setEditingDealId(id)} onDelete={deleteLead} onOpenLead={openLead} onToast={showToast} />}
+          {page === 'Leads' && <LeadsPage leads={filteredLeads} search={search} onSearch={setSearch} viewMode={viewMode} setViewMode={setViewMode} selectedLead={selectedLead} profileOpen={leadProfileOpen} onSelect={(id) => { setSelectedLeadId(id); setLeadProfileOpen(true) }} onCloseProfile={() => setLeadProfileOpen(false)} onAdd={() => setModalMode('lead')} onStatus={updateApplicationStatus} onDelete={deleteApplication} onEditContact={(id) => setEditingClientId(id)} onEditDeal={(id) => setEditingDealId(id)} onSchedule={(lead) => { setScheduledLead(lead); setModalMode('task') }} leadFilter={leadFilter} onFilter={(next) => setLeadFilter(next)} onToast={showToast} />}
+          {page === 'Clients' && <ClientsPage search={search} leads={filteredClients} onAdd={() => setModalMode('client')} onEdit={(id) => setEditingClientId(id)} onDelete={deleteClient} onToast={showToast} />}
+          {page === 'Deals' && <DealsPage leads={deals} onStatus={updateDealStatus} onAssignee={updateAssignee} onAdd={() => setModalMode('deal')} onEdit={(id) => setEditingDealId(id)} onDelete={deleteDeal} onOpenLead={openLead} onToast={showToast} />}
           {page === 'Tasks' && <TasksPage tasks={tasks} onToggleTask={toggleTask} onAdd={() => setModalMode('task')} taskFilter={taskFilter} onFilter={() => setTaskFilter((value) => value === 'all' ? 'open' : value === 'open' ? 'done' : 'all')} />}
           {page === 'Reports' && <ReportsPage leads={leads} pipelineValue={pipelineValue} onToast={showToast} onNavigate={setPage} />}
           {page === 'Settings' && <SettingsPage onToast={showToast} onOpenInstruction={() => setShowInstruction(true)} />}
@@ -412,12 +670,12 @@ function App() {
       </main>
       {showWorkspaceMenu && <WorkspaceMenu workspaces={workspaces} activeWorkspaceId={activeWorkspace.id} onClose={() => setShowWorkspaceMenu(false)} onSelect={selectWorkspace} onAdd={() => { setShowWorkspaceMenu(false); setShowWorkspaceCreate(true) }} />}
       {showWorkspaceCreate && <WorkspaceCreateModal onClose={() => setShowWorkspaceCreate(false)} onSubmit={addWorkspace} />}
-      {modalMode === 'lead' && <NewLeadModal mode="lead" onClose={() => setModalMode(null)} onSubmit={(lead) => addLead(lead)} />}
-      {modalMode === 'client' && <NewLeadModal mode="client" onClose={() => setModalMode(null)} onSubmit={(lead) => addLead(lead, 'Clients')} />}
-      {modalMode === 'deal' && <NewLeadModal mode="deal" onClose={() => setModalMode(null)} onSubmit={(lead) => addLead(lead, 'Deals')} />}
+      {modalMode === 'lead' && <NewLeadModal mode="lead" onClose={() => setModalMode(null)} onSubmit={createApplication} />}
+      {modalMode === 'client' && <NewLeadModal mode="client" onClose={() => setModalMode(null)} onSubmit={createClient} />}
+      {modalMode === 'deal' && <NewLeadModal mode="deal" onClose={() => setModalMode(null)} onSubmit={createDeal} />}
       {modalMode === 'task' && <NewTaskModal lead={scheduledLead} onClose={() => { setModalMode(null); setScheduledLead(null) }} onSubmit={addTask} />}
-      {editingClientId !== null && leads.find((lead) => lead.id === editingClientId) && <ClientEditModal lead={leads.find((lead) => lead.id === editingClientId)!} onClose={() => setEditingClientId(null)} onSubmit={(changes) => updateClient(editingClientId, changes)} />}
-      {editingDealId !== null && leads.find((lead) => lead.id === editingDealId) && <DealEditModal lead={leads.find((lead) => lead.id === editingDealId)!} onClose={() => setEditingDealId(null)} onSubmit={(changes) => updateDeal(editingDealId, changes)} />}
+      {editingClientId !== null && clients.find((client) => client.id === editingClientId) && <ClientEditModal lead={clients.find((client) => client.id === editingClientId)!} onClose={() => setEditingClientId(null)} onSubmit={(changes) => updateClient(editingClientId, changes)} />}
+      {editingDealId !== null && deals.find((deal) => deal.id === editingDealId) && <DealEditModal lead={deals.find((deal) => deal.id === editingDealId)!} onClose={() => setEditingDealId(null)} onSubmit={(changes) => updateDeal(editingDealId, changes)} />}
       {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
       {showInstruction && <InstructionModal onClose={() => setShowInstruction(false)} />}
       {showAIInsights && <AIInsightsModal onClose={() => setShowAIInsights(false)} onNavigate={(next) => { setPage(next); setShowAIInsights(false) }} onToast={showToast} />}
