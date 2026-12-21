@@ -95,6 +95,7 @@ app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*')
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept')
   res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS')
+  res.header('Cache-Control', 'no-store, max-age=0')
   if (req.method === 'OPTIONS') {
     res.sendStatus(204)
     return
